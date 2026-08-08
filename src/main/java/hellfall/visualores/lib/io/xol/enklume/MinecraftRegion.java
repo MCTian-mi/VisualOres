@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.zip.DataFormatException;
 import java.util.zip.Inflater;
 
-public class MinecraftRegion {
+public class MinecraftRegion implements AutoCloseable {
 
     int[] locations = new int[1024];
     int[] sizes = new int[1024];
@@ -108,6 +108,7 @@ public class MinecraftRegion {
         return new MinecraftChunk(x, z);
     }
 
+    @Override
     public void close() throws IOException {
         is.close();
         inflater.end();

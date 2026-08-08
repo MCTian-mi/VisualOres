@@ -61,36 +61,35 @@ public class OreCacheRetrogenerator {
                 String[] parts = regionFile.getName().split("\\."); // {"r", regionX, regionZ, ".mca"}
                 int regionChunkX = Integer.parseInt(parts[1]) * CHUNKS_PER_REGION;
                 int regionChunkZ = Integer.parseInt(parts[2]) * CHUNKS_PER_REGION;
-                MinecraftRegion mcRegion = new MinecraftRegion(regionFile);
+                try (MinecraftRegion mcRegion = new MinecraftRegion(regionFile)) {
+                    for (int x = 0; x < CHUNKS_PER_REGION; x++) {
+                        for (int z = 0; z < CHUNKS_PER_REGION; z++) {
+                            MinecraftChunk chunk = mcRegion.getChunk(x, z);
+                            // the chunk is not yet generated if this is null
+                            if (chunk.getRootTag() != null) {
+                                generatedGridPositions.put(GridPos.fromChunkCoords(regionChunkX + x, regionChunkZ + z),
+                                        new ChunkPos(regionChunkX + x, regionChunkZ + z));
 
-                for (int x = 0; x < CHUNKS_PER_REGION; x++) {
-                    for (int z = 0; z < CHUNKS_PER_REGION; z++) {
-                        MinecraftChunk chunk = mcRegion.getChunk(x, z);
-                        // the chunk is not yet generated if this is null
-                        if (chunk.getRootTag() != null) {
-                            generatedGridPositions.put(GridPos.fromChunkCoords(regionChunkX + x, regionChunkZ + z),
-                                    new ChunkPos(regionChunkX + x, regionChunkZ + z));
-
-                            if (VOConfig.server.gregtech.cullEmptyChunksRetrogen) {
-                                boolean foundOre = false;
-                                for (int i = 0; i < 16; i++) outer: {
-                                    if (chunk.blocks[i] == null) continue;
-                                    for (int j = 0; j < chunk.blocks[i].length; j++) {
-                                        int blockIDAdd = chunk.add[i] == null ? 0 : getNibble(chunk.add[i], j);
-                                        int blockID = blockIDAdd << 12 | (chunk.blocks[i][j] & 0xFF) << 4 | getNibble(chunk.mData[i], j);
-                                        if (isOreBlock(blockID)) {
-                                            foundOre = true;
-                                            break outer;
+                                if (VOConfig.server.gregtech.cullEmptyChunksRetrogen) {
+                                    boolean foundOre = false;
+                                    for (int i = 0; i < 16; i++) outer: {
+                                        if (chunk.blocks[i] == null) continue;
+                                        for (int j = 0; j < chunk.blocks[i].length; j++) {
+                                            int blockIDAdd = chunk.add[i] == null ? 0 : getNibble(chunk.add[i], j);
+                                            int blockID = blockIDAdd << 12 | (chunk.blocks[i][j] & 0xFF) << 4 | getNibble(chunk.mData[i], j);
+                                            if (isOreBlock(blockID)) {
+                                                foundOre = true;
+                                                break outer;
+                                            }
                                         }
                                     }
-                                }
-                                if (!foundOre) {
-                                    emptyChunks.add(new ChunkPos(regionChunkX + x, regionChunkZ + z));
+                                    if (!foundOre) {
+                                        emptyChunks.add(new ChunkPos(regionChunkX + x, regionChunkZ + z));
+                                    }
                                 }
                             }
                         }
                     }
-
                 }
             }
         } catch (IOException ignored) {
@@ -136,19 +135,19 @@ public class OreCacheRetrogenerator {
                 String[] parts = regionFile.getName().split("\\."); // {"r", regionX, regionZ, ".mca"}
                 int regionChunkX = Integer.parseInt(parts[1]) * CHUNKS_PER_REGION;
                 int regionChunkZ = Integer.parseInt(parts[2]) * CHUNKS_PER_REGION;
-                MinecraftRegion mcRegion = new MinecraftRegion(regionFile);
-
-                for (int x = 0; x < CHUNKS_PER_REGION; x++) {
-                    for (int z = 0; z < CHUNKS_PER_REGION; z++) {
-                        MinecraftChunk chunk = mcRegion.getChunk(x, z);
-                        // the chunk is not yet generated if this is null
-                        if (chunk.getRootTag() != null) {
-                            GridPos gridPos = GridPos.fromChunkCoords(regionChunkX + x, regionChunkZ + z);
-                            ChunkPos centerChunk = gridPos.getChunk(1, 1);
-                            if (centerChunk.x == regionChunkX + x && centerChunk.z == regionChunkZ + z) {
-                                centerChunkInPos.put(gridPos, chunk);
+                try (MinecraftRegion mcRegion = new MinecraftRegion(regionFile)) {
+                    for (int x = 0; x < CHUNKS_PER_REGION; x++) {
+                        for (int z = 0; z < CHUNKS_PER_REGION; z++) {
+                            MinecraftChunk chunk = mcRegion.getChunk(x, z);
+                            // the chunk is not yet generated if this is null
+                            if (chunk.getRootTag() != null) {
+                                GridPos gridPos = GridPos.fromChunkCoords(regionChunkX + x, regionChunkZ + z);
+                                ChunkPos centerChunk = gridPos.getChunk(1, 1);
+                                if (centerChunk.x == regionChunkX + x && centerChunk.z == regionChunkZ + z) {
+                                    centerChunkInPos.put(gridPos, chunk);
+                                }
+                                anyChunkInPos.put(gridPos, chunk);
                             }
-                            anyChunkInPos.put(gridPos, chunk);
                         }
                     }
                 }
